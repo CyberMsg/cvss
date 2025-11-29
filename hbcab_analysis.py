@@ -104,11 +104,9 @@ class HBcAbAnalyzer:
         np.random.seed(42)
         
         # 生成年龄分布（模拟真实人群）
-        ages = np.random.choice(
-            range(0, 100),
-            size=n,
-            p=[0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08] + [0.02] * 90
-        )
+        # 使用正态分布生成年龄，然后截断到0-99范围
+        ages = np.random.normal(loc=45, scale=20, size=n)
+        ages = np.clip(ages, 0, 99).astype(int)
         
         # 生成阳性率（年龄越大，阳性率越高，模拟HBV感染历史）
         # 使用逻辑函数模拟年龄相关的阳性率
