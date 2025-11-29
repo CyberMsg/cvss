@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>乙肝核心抗体阳性率分析工具</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .input-group input,
+        .input-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus,
+        .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .age-group-input {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .age-group-input input {
+            flex: 1;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .results-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .results-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .results-table tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .results-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-top: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .stat-card h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .stat-card p {
+            opacity: 0.9;
+            font-size: 0.9em;
+        }
+
+        .remove-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .remove-btn:hover {
+            background: #c82333;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🩺 乙肝核心抗体阳性率分析</h1>
+            <p>HBcAb Prevalence Analysis by Age Group</p>
+        </div>
+
+        <div class="content">
+            <!-- 数据输入区域 -->
+            <div class="section">
+                <h2 class="section-title">数据输入</h2>
+                
+                <div class="input-group">
+                    <label>输入方式</label>
+                    <select id="inputMode">
+                        <option value="manual">手动输入数据</option>
+                        <option value="sample">使用示例数据</option>
+                    </select>
+                </div>
+
+                <div id="manualInput" class="input-section">
+                    <div class="input-group">
+                        <label>年龄组设置</label>
+                        <div id="ageGroups">
+                            <div class="age-group-input">
+                                <input type="number" placeholder="最小年龄" class="min-age" value="0">
+                                <span>-</span>
+                                <input type="number" placeholder="最大年龄" class="max-age" value="10">
+                                <input type="number" placeholder="检测人数" class="total" value="100">
+                                <input type="number" placeholder="阳性人数" class="positive" value="10">
+                                <button class="remove-btn" onclick="removeAgeGroup(this)">删除</button>
+                            </div>
+                        </div>
+                        <button class="btn" onclick="addAgeGroup()">+ 添加年龄组</button>
+                    </div>
+                </div>
+
+                <div id="sampleInput" class="input-section hidden">
+                    <div class="input-group">
+                        <label>样本数量</label>
+                        <input type="number" id="sampleSize" value="1000" min="100" max="10000">
+                    </div>
+                </div>
+
+                <button class="btn" onclick="calculate()">计算阳性率</button>
+                <button class="btn btn-secondary" onclick="reset()">重置</button>
+            </div>
+
+            <!-- 统计结果 -->
+            <div class="section hidden" id="resultsSection">
+                <h2 class="section-title">统计结果</h2>
+                
+                <div class="stats-grid" id="statsGrid"></div>
+
+                <table class="results-table" id="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>年龄组</th>
+                            <th>检测人数</th>
+                            <th>阳性人数</th>
+                            <th>阳性率 (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsBody"></tbody>
+                </table>
+            </div>
+
+            <!-- 图表展示 -->
+            <div class="section hidden" id="chartSection">
+                <h2 class="section-title">可视化图表</h2>
+                <div class="chart-container">
+                    <canvas id="prevalenceChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chart = null;
+
+        // 添加年龄组
+        function addAgeGroup() {
+            const container = document.getElementById('ageGroups');
+            const div = document.createElement('div');
+            div.className = 'age-group-input';
+            div.innerHTML = `
+                <input type="number" placeholder="最小年龄" class="min-age" value="0">
+                <span>-</span>
+                <input type="number" placeholder="最大年龄" class="max-age" value="10">
+                <input type="number" placeholder="检测人数" class="total" value="100">
+                <input type="number" placeholder="阳性人数" class="positive" value="10">
+                <button class="remove-btn" onclick="removeAgeGroup(this)">删除</button>
+            `;
+            container.appendChild(div);
+        }
+
+        // 删除年龄组
+        function removeAgeGroup(btn) {
+            const container = document.getElementById('ageGroups');
+            if (container.children.length > 1) {
+                btn.parentElement.remove();
+            } else {
+                alert('至少需要保留一个年龄组');
+            }
+        }
+
+        // 切换输入模式
+        document.getElementById('inputMode').addEventListener('change', function(e) {
+            const mode = e.target.value;
+            document.getElementById('manualInput').classList.toggle('hidden', mode !== 'manual');
+            document.getElementById('sampleInput').classList.toggle('hidden', mode !== 'sample');
+        });
+
+        // 生成示例数据
+        function generateSampleData(n) {
+            const ageGroups = [
+                {min: 0, max: 10, baseRate: 0.05},
+                {min: 11, max: 20, baseRate: 0.08},
+                {min: 21, max: 30, baseRate: 0.12},
+                {min: 31, max: 40, baseRate: 0.20},
+                {min: 41, max: 50, baseRate: 0.30},
+                {min: 51, max: 60, baseRate: 0.40},
+                {min: 61, max: 70, baseRate: 0.45},
+                {min: 71, max: 100, baseRate: 0.50}
+            ];
+
+            const results = [];
+            ageGroups.forEach(group => {
+                const groupSize = Math.floor(n / ageGroups.length);
+                const positive = Math.floor(groupSize * group.baseRate);
+                results.push({
+                    ageGroup: `${group.min}-${group.max === 100 ? '+' : group.max}`,
+                    min: group.min,
+                    max: group.max,
+                    total: groupSize,
+                    positive: positive,
+                    prevalence: (positive / groupSize * 100).toFixed(2)
+                });
+            });
+
+            return results;
+        }
+
+        // 计算阳性率
+        function calculate() {
+            const mode = document.getElementById('inputMode').value;
+            let results = [];
+
+            if (mode === 'sample') {
+                const sampleSize = parseInt(document.getElementById('sampleSize').value) || 1000;
+                results = generateSampleData(sampleSize);
+            } else {
+                // 手动输入模式
+                const ageGroups = document.querySelectorAll('#ageGroups .age-group-input');
+                ageGroups.forEach(group => {
+                    const min = parseInt(group.querySelector('.min-age').value) || 0;
+                    const max = parseInt(group.querySelector('.max-age').value) || 10;
+                    const total = parseInt(group.querySelector('.total').value) || 0;
+                    const positive = parseInt(group.querySelector('.positive').value) || 0;
+
+                    if (total > 0) {
+                        results.push({
+                            ageGroup: `${min}-${max}`,
+                            min: min,
+                            max: max,
+                            total: total,
+                            positive: positive,
+                            prevalence: (positive / total * 100).toFixed(2)
+                        });
+                    }
+                });
+            }
+
+            if (results.length === 0) {
+                alert('请至少输入一组数据');
+                return;
+            }
+
+            // 显示结果
+            displayResults(results);
+        }
+
+        // 显示结果
+        function displayResults(results) {
+            // 显示结果区域
+            document.getElementById('resultsSection').classList.remove('hidden');
+            document.getElementById('chartSection').classList.remove('hidden');
+
+            // 计算总体统计
+            const totalTested = results.reduce((sum, r) => sum + r.total, 0);
+            const totalPositive = results.reduce((sum, r) => sum + r.positive, 0);
+            const overallPrevalence = (totalPositive / totalTested * 100).toFixed(2);
+            const maxPrevalence = Math.max(...results.map(r => parseFloat(r.prevalence)));
+
+            // 显示统计卡片
+            const statsGrid = document.getElementById('statsGrid');
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <h3>${totalTested.toLocaleString()}</h3>
+                    <p>总检测人数</p>
+                </div>
+                <div class="stat-card">
+                    <h3>${totalPositive.toLocaleString()}</h3>
+                    <p>总阳性人数</p>
+                </div>
+                <div class="stat-card">
+                    <h3>${overallPrevalence}%</h3>
+                    <p>总体阳性率</p>
+                </div>
+                <div class="stat-card">
+                    <h3>${maxPrevalence}%</h3>
+                    <p>最高年龄组阳性率</p>
+                </div>
+            `;
+
+            // 显示表格
+            const tbody = document.getElementById('resultsBody');
+            tbody.innerHTML = results.map(r => `
+                <tr>
+                    <td>${r.ageGroup}</td>
+                    <td>${r.total.toLocaleString()}</td>
+                    <td>${r.positive.toLocaleString()}</td>
+                    <td><strong>${r.prevalence}%</strong></td>
+                </tr>
+            `).join('');
+
+            // 绘制图表
+            drawChart(results);
+        }
+
+        // 绘制图表
+        function drawChart(results) {
+            const ctx = document.getElementById('prevalenceChart').getContext('2d');
+
+            if (chart) {
+                chart.destroy();
+            }
+
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: results.map(r => r.ageGroup),
+                    datasets: [{
+                        label: '阳性率 (%)',
+                        data: results.map(r => parseFloat(r.prevalence)),
+                        backgroundColor: 'rgba(102, 126, 234, 0.7)',
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const index = context.dataIndex;
+                                    const result = results[index];
+                                    return [
+                                        `阳性率: ${result.prevalence}%`,
+                                        `检测人数: ${result.total}`,
+                                        `阳性人数: ${result.positive}`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '阳性率 (%)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '年龄组'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 重置
+        function reset() {
+            document.getElementById('ageGroups').innerHTML = `
+                <div class="age-group-input">
+                    <input type="number" placeholder="最小年龄" class="min-age" value="0">
+                    <span>-</span>
+                    <input type="number" placeholder="最大年龄" class="max-age" value="10">
+                    <input type="number" placeholder="检测人数" class="total" value="100">
+                    <input type="number" placeholder="阳性人数" class="positive" value="10">
+                    <button class="remove-btn" onclick="removeAgeGroup(this)">删除</button>
+                </div>
+            `;
+            document.getElementById('resultsSection').classList.add('hidden');
+            document.getElementById('chartSection').classList.add('hidden');
+            if (chart) {
+                chart.destroy();
+                chart = null;
+            }
+        }
+
+        // 初始化
+        window.onload = function() {
+            addAgeGroup();
+        };
+    </script>
+</body>
+</html>
